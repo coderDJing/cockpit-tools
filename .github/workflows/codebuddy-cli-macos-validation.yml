@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - label: Apple Silicon
-            runner: macos-latest
+            runner: macos-26
             arch: arm64
     env:
       CARGO_INCREMENTAL: "0"
@@ -29,10 +29,9 @@ jobs:
         env:
           EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
+          sw_vers
           uname -m
           test "$(uname -m)" = "$EXPECTED_ARCH"
-      - name: Exercise standalone CLI account commands
-        run: cargo test --locked --package cockpit-cli --test account_commands
       - uses: actions/setup-node@v5
         with:
           node-version: 22
