@@ -11,13 +11,15 @@ import { codexLaunchErrorKey } from '../utils/codexLaunchProgress.ts';
 const source = ts.createSourceFile('modal.tsx', readFileSync(new URL('./CodexInstanceLaunchProgressModal.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let reducer = '';
 let factory = '';
+let resumeWarningHelper = '';
 ts.forEachChild(source, function visit(node) {
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'createState') factory = node.getText(source);
+  if (ts.isFunctionDeclaration(node) && node.name?.text === 'isDesktopResumeWarning') resumeWarningHelper = node.getText(source);
   if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'applyPayload') reducer = node.initializer!.getText(source);
   ts.forEachChild(node, visit);
 });
-assert.ok(reducer && factory);
-const compiled = ts.transpileModule(`${factory}\nglobalThis.applyPayload = ${reducer};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+assert.ok(reducer && factory && resumeWarningHelper);
+const compiled = ts.transpileModule(`${factory}\n${resumeWarningHelper}\nglobalThis.applyPayload = ${reducer};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
 function harness() {
   let state: any = null;

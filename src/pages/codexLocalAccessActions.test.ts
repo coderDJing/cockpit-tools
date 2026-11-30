@@ -46,6 +46,7 @@ function harness(file: string, name: string, enabled: boolean, confirmResult = t
     setLocalAccessStarting: (value: boolean) => calls.busy.push(value),
     setActivating: (value: boolean) => calls.busy.push(value),
     setLocalAccessLaunchCurrent() {}, setMessage() {}, setError() {}, setNotice() {},
+    resetTestChat() {},
     fetchCurrentAccount: async () => {}, refreshApiServiceCurrent: async () => {},
     runAction: async (action: () => Promise<void>) => { await action(); return true; },
     presentWindowsOperationError: () => false,
