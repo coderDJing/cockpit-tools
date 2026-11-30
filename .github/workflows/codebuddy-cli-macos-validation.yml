@@ -17,11 +17,8 @@ jobs:
       matrix:
         include:
           - label: Apple Silicon
-            runner: macos-15
+            runner: macos-latest
             arch: arm64
-          - label: Intel
-            runner: macos-15-intel
-            arch: x86_64
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
