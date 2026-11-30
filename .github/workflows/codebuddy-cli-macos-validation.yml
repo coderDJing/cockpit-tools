@@ -1,0 +1,51 @@
+name: CodeBuddy CLI macOS validation
+
+on:
+  push:
+    branches: [codex/codebuddy-cli-macos-check]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.label }} CLI and desktop host
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Apple Silicon
+            runner: macos-15
+            arch: arm64
+          - label: Intel
+            runner: macos-15-intel
+            arch: x86_64
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          uname -m
+          test "$(uname -m)" = "$EXPECTED_ARCH"
+      - name: Exercise standalone CLI account commands
+        run: cargo test --locked --package cockpit-cli --test account_commands
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the desktop frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Exercise desktop automation and the CodeBuddy launcher
+        run: |
+          cargo test --locked --package cockpit-tools --lib modules::automation:: -- --test-threads=1
+          cargo test --locked --package cockpit-tools --lib codebuddy_cli:: -- --test-threads=1
+          cargo test --locked --package cockpit-tools --lib macos_ghostty_ -- --test-threads=1
