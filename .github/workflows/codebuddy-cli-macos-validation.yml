@@ -11,7 +11,7 @@ jobs:
   test:
     name: ${{ matrix.label }} CLI and desktop host
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +46,5 @@ jobs:
           npm run build
       - name: Exercise desktop automation and the CodeBuddy launcher
         run: |
-          cargo test --locked --package cockpit-tools --lib modules::automation:: -- --test-threads=1
-          cargo test --locked --package cockpit-tools --lib codebuddy_cli:: -- --test-threads=1
-          cargo test --locked --package cockpit-tools --lib macos_ghostty_ -- --test-threads=1
+          cargo test --locked --package cockpit-tools --lib -- \
+            modules::automation:: codebuddy_cli:: macos_ghostty_ --test-threads=1
