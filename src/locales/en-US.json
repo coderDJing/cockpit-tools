@@ -1542,6 +1542,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "Terminal command",
+      "install": "Install cockpit-cli",
+      "description": "Use cockpit-cli from a new terminal. macOS may ask for an administrator password.",
+      "installed": "Installed. Open a new terminal to use cockpit-cli.",
+      "conflict": "A command named cockpit-cli already exists. Move or remove it before installing this one.",
+      "unavailable": "Move Cockpit Tools to Applications to install the command."
+    },
     "instanceCleanup": {
       "title": "Instance cleanup",
       "description": "Manually scan managed instance folders and remove data that is not referenced by instance configurations or running processes. Nothing is deleted automatically.",

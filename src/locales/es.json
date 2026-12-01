@@ -1297,6 +1297,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "Comando de terminal",
+      "install": "Instalar cockpit-cli",
+      "description": "Usa cockpit-cli desde una terminal nueva. macOS puede pedir la contraseña de administrador.",
+      "installed": "Instalado. Abre una terminal nueva para usar cockpit-cli.",
+      "conflict": "Ya existe un comando llamado cockpit-cli. Muévelo o elimínalo antes de instalar este.",
+      "unavailable": "Mueve Cockpit Tools a Aplicaciones para instalar el comando."
+    },
     "instanceCleanup": {
       "title": "Limpieza de instancias",
       "description": "Analiza manualmente las carpetas de instancias administradas y elimina los datos que no estén referenciados por configuraciones de instancias ni procesos en ejecución. No se elimina nada automáticamente.",

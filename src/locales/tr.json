@@ -1297,6 +1297,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "Terminal komutu",
+      "install": "cockpit-cli komutunu yükle",
+      "description": "cockpit-cli komutunu yeni bir terminalde kullanın. macOS yönetici parolası isteyebilir.",
+      "installed": "Yüklendi. cockpit-cli komutunu kullanmak için yeni bir terminal açın.",
+      "conflict": "cockpit-cli adlı bir komut zaten var. Yüklemeden önce var olan komutu taşıyın veya kaldırın.",
+      "unavailable": "Komutu yüklemek için Cockpit Tools uygulamasını Uygulamalar klasörüne taşıyın."
+    },
     "instanceCleanup": {
       "title": "Örnek temizliği",
       "description": "Yönetilen örnek klasörlerini elle tarayın ve örnek yapılandırmaları veya çalışan işlemler tarafından başvurulmayan verileri silin. Hiçbir veri otomatik silinmez.",

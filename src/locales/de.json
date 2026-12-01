@@ -1297,6 +1297,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "Terminalbefehl",
+      "install": "cockpit-cli installieren",
+      "description": "Verwenden Sie cockpit-cli in einem neuen Terminal. macOS fragt möglicherweise nach dem Administratorpasswort.",
+      "installed": "Installiert. Öffnen Sie ein neues Terminal, um cockpit-cli zu verwenden.",
+      "conflict": "Ein Befehl namens cockpit-cli ist bereits vorhanden. Verschieben oder entfernen Sie ihn vor der Installation.",
+      "unavailable": "Verschieben Sie Cockpit Tools in den Ordner „Programme“, um den Befehl zu installieren."
+    },
     "instanceCleanup": {
       "title": "Instanzbereinigung",
       "description": "Verwaltete Instanzordner manuell durchsuchen und Daten entfernen, auf die weder Instanzkonfigurationen noch laufende Prozesse verweisen. Es wird nichts automatisch gelöscht.",

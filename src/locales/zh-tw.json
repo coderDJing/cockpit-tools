@@ -1297,6 +1297,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "終端機指令",
+      "install": "安裝 cockpit-cli",
+      "description": "安裝後可在新的終端機中執行 cockpit-cli。macOS 可能會要求輸入管理員密碼。",
+      "installed": "已安裝。在新的終端機中即可執行 cockpit-cli。",
+      "conflict": "已有同名的 cockpit-cli 指令。請先移動或移除它，再安裝此指令。",
+      "unavailable": "請將 Cockpit Tools 移至「應用程式」後再安裝指令。"
+    },
     "instanceCleanup": {
       "title": "執行個體殘留清理",
       "description": "手動掃描受管執行個體目錄，清理未被執行個體設定或執行中程序參照的資料。不會自動刪除。",

@@ -1297,6 +1297,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "Polecenie terminala",
+      "install": "Zainstaluj cockpit-cli",
+      "description": "Używaj cockpit-cli w nowym terminalu. macOS może poprosić o hasło administratora.",
+      "installed": "Zainstalowano. Otwórz nowy terminal, aby użyć cockpit-cli.",
+      "conflict": "Polecenie o nazwie cockpit-cli już istnieje. Przenieś je lub usuń przed instalacją.",
+      "unavailable": "Przenieś Cockpit Tools do folderu Aplikacje, aby zainstalować polecenie."
+    },
     "instanceCleanup": {
       "title": "Czyszczenie instancji",
       "description": "Ręcznie przeskanuj foldery zarządzanych instancji i usuń dane, do których nie odwołują się konfiguracje instancji ani uruchomione procesy. Nic nie jest usuwane automatycznie.",
