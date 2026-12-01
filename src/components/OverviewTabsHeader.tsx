@@ -1,6 +1,6 @@
 import { ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, BarChart3, Layers, ShieldCheck } from 'lucide-react';
+import { AlarmClock, BarChart3, Layers, ShieldCheck, Terminal } from 'lucide-react';
 import { Page } from '../types/navigation';
 import { ManualHelpIconButton } from './ManualHelpIconButton';
 import { AntigravityInstalledVersionBadge } from './AntigravityInstalledVersionBadge';
@@ -12,7 +12,7 @@ import {
 } from '../stores/usePlatformLayoutStore';
 import { getPlatformLabel, renderPlatformIcon } from '../utils/platformMeta';
 import { PlatformGroupSwitcher } from './platform/PlatformGroupSwitcher';
-import { PlatformCommandButton } from './platform/PlatformCommandButton';
+import { supportsPlatformCliTab } from '../utils/platformCliSkill';
 
 interface OverviewTabsHeaderProps {
   active: Page;
@@ -80,6 +80,11 @@ export function OverviewTabsHeader({
       label: t('instances.title', '应用多开'),
       icon: <Layers className="tab-icon" />,
     },
+    ...(supportsPlatformCliTab() ? [{
+      key: 'antigravity-commands' as const,
+      label: t('settings.desktopCli.entry'),
+      icon: <Terminal className="tab-icon" />,
+    }] : []),
     {
       key: 'wakeup',
       label: t('wakeup.title'),
@@ -101,8 +106,7 @@ export function OverviewTabsHeader({
           </span>
           <ManualHelpIconButton className="platform-header-help" onClick={onOpenManual} />
         </div>
-        <div className="page-top-strip-right platform-command-actions">
-          {active === 'overview' && <PlatformCommandButton platform={currentPlatformId} label={currentPlatformLabel} />}
+        <div className="page-top-strip-right">
           <AntigravityInstalledVersionBadge />
         </div>
       </div>

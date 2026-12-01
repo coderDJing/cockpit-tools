@@ -1,16 +1,20 @@
-.platform-command-trigger {
-  white-space: nowrap;
-}
-
-.modal.platform-command-panel {
-  width: min(660px, calc(100vw - 32px));
-  max-width: none;
-}
-
-.platform-command-body {
+.platform-command-panel {
+  box-sizing: border-box;
+  align-self: stretch;
+  min-width: 0;
   display: grid;
   gap: 14px;
-  padding-block: 22px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.platform-command-panel h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--text-primary);
 }
 
 .platform-command-note,
@@ -150,10 +154,4 @@
 .platform-command-copy {
   flex-shrink: 0;
   white-space: nowrap;
-}
-
-.page-top-strip-right.platform-command-actions {
-  gap: 10px;
-  max-width: none;
-  flex-wrap: wrap;
 }

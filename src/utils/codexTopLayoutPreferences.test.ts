@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { supportsPlatformCliTab } from './platformCliSkill';
 import { readFileSync } from 'node:fs';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness';
 import {
@@ -9,9 +10,9 @@ import {
   moveCodexTopLayoutTab,
 } from './codexTopLayoutPreferences';
 
-test('default layout preserves all released tabs in the top row', () => {
+test('default layout places the supported command tab after instances', () => {
   const layout = createDefaultCodexTopLayout();
-  assert.deepEqual(layout.order, ['overview', 'providers', 'wakeup', 'instances', 'sessions', 'proxy', 'top-layout', 'quota-history']);
+  assert.deepEqual(layout.order, ['overview', 'providers', 'wakeup', 'instances', ...(supportsPlatformCliTab() ? ['commands'] : []), 'sessions', 'proxy', 'top-layout', 'quota-history']);
   assert.ok(layout.order.slice(0, 5).every((tab) => layout.placement[tab] === 'top'));
   assert.equal(layout.placement.proxy, 'more');
   assert.equal(layout.placement['top-layout'], 'more');
@@ -69,17 +70,19 @@ test('saved layout normalizes stale tabs and survives invalid storage', async ()
 
 test('dragging across the fifth position and arrow moves share the same placement rule', () => {
   const original = createDefaultCodexTopLayout();
+  const [fifth, sixth] = original.order.slice(4, 6);
   const movedUp = moveCodexTopLayoutTab(original, 5, 4);
-  assert.deepEqual(movedUp.order.slice(4), ['proxy', 'sessions', 'top-layout', 'quota-history']);
-  assert.equal(movedUp.placement.proxy, 'top');
-  assert.equal(movedUp.placement.sessions, 'more');
+  assert.deepEqual(movedUp.order.slice(4), [sixth, fifth, ...original.order.slice(6)]);
+  assert.equal(movedUp.placement[sixth], 'top');
+  assert.equal(movedUp.placement[fifth], 'more');
   assert.deepEqual(moveCodexTopLayoutTab(movedUp, 4, 5), original);
-  const dragged = moveCodexTopLayoutTab(original, 6, 0);
+  const dragged = moveCodexTopLayoutTab(original, original.order.indexOf('top-layout'), 0);
   assert.equal(dragged.order[0], 'top-layout');
   assert.equal(dragged.placement['top-layout'], 'top');
-  assert.deepEqual(dragged.order.filter(tab => dragged.placement[tab] === 'more'), ['sessions', 'proxy', 'quota-history']);
+  assert.deepEqual(dragged.order.filter(tab => dragged.placement[tab] === 'more'),
+    original.order.slice(4).filter(tab => tab !== 'top-layout'));
   assert.deepEqual(original, createDefaultCodexTopLayout());
-  for (const [from, to] of [[0, -1], [7, 8], [-1, 0], [0, NaN], [0.5, 1], [2, 2]]) {
+  for (const [from, to] of [[0, -1], [0, original.order.length], [-1, 0], [0, NaN], [0.5, 1], [2, 2]]) {
     assert.deepEqual(moveCodexTopLayoutTab(original, from, to), original);
   }
 });

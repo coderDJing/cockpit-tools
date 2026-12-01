@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock3, FolderOpen, Globe2, Layers, MoreHorizontal, PanelTop, Server } from 'lucide-react';
+import { Clock3, FolderOpen, Globe2, Layers, MoreHorizontal, PanelTop, Server, Terminal } from 'lucide-react';
 import { CopilotIcon } from '../icons/CopilotIcon';
 import { CodexIcon } from '../icons/CodexIcon';
 import { ClaudeIcon } from '../icons/ClaudeIcon';
@@ -25,13 +25,14 @@ import {
 } from '../../stores/usePlatformLayoutStore';
 import { getPlatformLabel } from '../../utils/platformMeta';
 import { PlatformGroupSwitcher } from './PlatformGroupSwitcher';
-import { PlatformCommandButton } from './PlatformCommandButton';
+import { supportsPlatformCliTab } from '../../utils/platformCliSkill';
 import { useRemoteConfigStore } from '../../stores/useRemoteConfigStore';
 
 export type PlatformOverviewTab =
   | 'overview'
   | 'wakeup'
   | 'instances'
+  | 'commands'
   | 'sessions'
   | 'providers'
   | 'proxy'
@@ -265,6 +266,14 @@ export function PlatformOverviewTabsHeader<T extends string = PlatformOverviewTa
   };
   const registry = pageRegistry ? Object.fromEntries(pageRegistry.map(page => [page.id, { key: page.id, label: page.label, icon: page.icon }])) : tabLabels;
   const tabSpecs: TabSpec[] = tabOrder.flatMap((tab) => registry[tab] ? [registry[tab]] : []);
+  if (!pageRegistry && platform !== 't3code' && supportsPlatformCliTab()) {
+    const instancesIndex = tabSpecs.findIndex(tab => tab.key === 'instances');
+    tabSpecs.splice(instancesIndex < 0 ? tabSpecs.length : instancesIndex + 1, 0, {
+      key: 'commands',
+      label: t('settings.desktopCli.entry'),
+      icon: <Terminal className="tab-icon" />,
+    });
+  }
   const visibleTabSpecs = tabSpecs.filter(
     (tab) => tabPlacement?.[tab.key as T] !== 'more',
   );
@@ -303,13 +312,7 @@ export function PlatformOverviewTabsHeader<T extends string = PlatformOverviewTa
           </span>
           <ManualHelpIconButton className="platform-header-help" />
         </div>
-        {active === 'overview' && platform !== 't3code' ? (
-          <div className="page-top-strip-right">
-            <PlatformCommandButton platform={platform === 'claude' ? 'claude_manager' : platform} label={currentPlatformLabel || config.platformLabel} />
-          </div>
-        ) : (
-          <div className="page-top-strip-right-placeholder" aria-hidden="true" />
-        )}
+        <div className="page-top-strip-right-placeholder" aria-hidden="true" />
       </div>
       <div className={`page-tabs-row page-tabs-center page-tabs-row-with-leading${platform === 'codex' ? ' codex-page-navigation' : ''}`}>
         <div className="page-tabs-leading">

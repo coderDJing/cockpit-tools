@@ -1,5 +1,6 @@
+import { PlatformCommandPanel } from '../components/platform/PlatformCommandPanel';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
-import { Fragment, useCallback, useEffect, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowDownWideNarrow,
@@ -177,6 +178,7 @@ function getQuotaTone(progressPercent: number): 'high' | 'medium' | 'low' {
 }
 
 export function ZedAccountsPage() {
+  const [activeTab, setActiveTab] = useState<'overview' | 'commands'>('overview');
   const { t } = useTranslation();
   const isMacOS = usePlatformRuntimeSupport('macos-only');
   const store = useZedAccountStore();
@@ -969,9 +971,19 @@ export function ZedAccountsPage() {
       );
     });
 
+  const header = <ZedOverviewTabsHeader active={activeTab} onTabChange={setActiveTab} />;
+  if (activeTab === 'commands') {
+    return (
+      <div className="ghcp-accounts-page zed-accounts-page">
+        {header}
+        <PlatformCommandPanel platform="zed" />
+      </div>
+    );
+  }
+
   return (
     <div className="ghcp-accounts-page zed-accounts-page">
-      <ZedOverviewTabsHeader />
+      {header}
 
       <div className={`ghcp-flow-notice ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} role="note" aria-live="polite">
         <button

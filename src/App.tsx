@@ -130,6 +130,7 @@ import {
 } from './utils/uiScale';
 import {
   ACCOUNTS_CHANGED_EVENT,
+  CURRENT_ACCOUNT_CHANGED_EVENT,
   type AccountSyncEventPayload,
   emitAccountsChanged,
   emitActivePlatformFocus,
@@ -143,6 +144,7 @@ const DashboardPage = lazy(() =>
 const AccountsPage = lazy(() =>
   import('./pages/AccountsPage').then((module) => ({ default: module.AccountsPage })),
 );
+const AntigravityCommandsPage = lazy(() => import('./pages/AntigravityCommandsPage'));
 const AntigravityTokenUsagePage = lazy(() =>
   import('./pages/AntigravityTokenUsagePage').then((module) => ({
     default: module.AntigravityTokenUsagePage,
@@ -255,6 +257,7 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'api-relay',
   'overview',
   'antigravity-usage',
+  'antigravity-commands',
   'codex',
   'claude',
   'claude-cli',
@@ -291,6 +294,7 @@ const TOP_PROMO_DEFAULT_EXCLUDED_PAGES: readonly Page[] = ['api-relay', 'setting
 const TOP_PROMO_PAGE_PLATFORM_TARGETS: Partial<Record<Page, readonly string[]>> = {
   overview: ['antigravity', 'antigravity-ide'],
   'antigravity-usage': ['antigravity', 'antigravity-ide'],
+  'antigravity-commands': ['antigravity', 'antigravity-ide'],
   instances: ['antigravity', 'antigravity-ide'],
   wakeup: ['antigravity', 'antigravity-ide'],
   verification: ['antigravity', 'antigravity-ide'],
@@ -3391,6 +3395,17 @@ function MainApp() {
     }
   }), []);
 
+  useEffect(() => subscribeTauriEvent<AccountSyncEventPayload>(CURRENT_ACCOUNT_CHANGED_EVENT, ({ payload }) => {
+    if (payload?.platformId !== 'codebuddy_cn' || payload.reason !== 'automation-switch') return;
+    const store = useCodebuddyCnAccountStore.getState();
+    // Read the committed account so a delayed notification cannot restore an older selection.
+    if (store.accounts.some(account => account.id === payload.accountId)) {
+      void store.fetchCurrentAccountId();
+    } else {
+      void store.fetchAccounts();
+    }
+  }), []);
+
   useEffect(() => subscribeTauriEvent('cursor:index-recovered', () => {
     void useCursorAccountStore.getState().fetchAccounts();
   }), []);
@@ -3816,6 +3831,9 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'overview'}>
             <AccountsPage onNavigate={setPage} />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'antigravity-commands'}>
+            <AntigravityCommandsPage onNavigate={setPage} />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'antigravity-usage'}>
             <AntigravityTokenUsagePage onNavigate={setPage} />

@@ -142,6 +142,7 @@ function isAntigravitySuitePage(page: Page): boolean {
   return (
     page === 'overview' ||
     page === 'antigravity-usage' ||
+    page === 'antigravity-commands' ||
     page === 'instances' ||
     page === 'wakeup' ||
     page === 'verification'
