@@ -2070,6 +2070,10 @@ fn inject_secret_batch_with_mode(
 
         prepared.push((db_key.to_string(), buffer_str));
     }
+    if matches!(mode, SafeStorageReadMode::CodeBuddyCnOnly) {
+        // The desktop welcome screen can prompt for login before the saved session is restored.
+        prepared.push(("CodeBuddy.welcome.shown".to_owned(), "shown".to_owned()));
+    }
     write_secret_snapshot(&mut conn, &prepared)
 }
 
