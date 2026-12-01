@@ -12,6 +12,7 @@ import {
 } from '../stores/usePlatformLayoutStore';
 import { getPlatformLabel, renderPlatformIcon } from '../utils/platformMeta';
 import { PlatformGroupSwitcher } from './platform/PlatformGroupSwitcher';
+import { PlatformCommandButton } from './platform/PlatformCommandButton';
 
 interface OverviewTabsHeaderProps {
   active: Page;
@@ -100,7 +101,8 @@ export function OverviewTabsHeader({
           </span>
           <ManualHelpIconButton className="platform-header-help" onClick={onOpenManual} />
         </div>
-        <div className="page-top-strip-right">
+        <div className="page-top-strip-right platform-command-actions">
+          {active === 'overview' && <PlatformCommandButton platform={currentPlatformId} label={currentPlatformLabel} />}
           <AntigravityInstalledVersionBadge />
         </div>
       </div>

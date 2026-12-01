@@ -465,7 +465,7 @@ npm run tauri build
 ### 命令行
 
 - Windows 使用 MSI 或 `setup.exe` 安装桌面版后，重新打开终端即可运行 `cockpit-cli --help`。
-- macOS 从 DMG 将应用拖入「应用程序」。首次打开时可选择「安装命令」，也可以稍后到「设置 → 通用」安装。安装完成后，在终端运行 `cockpit-cli --help`。
+- macOS 从 DMG 将应用拖入「应用程序」，再在支持的账号页面点「命令行 → 安装 cockpit-cli」。安装完成后，在新终端运行 `cockpit-cli --help`。
 
 从带有 CLI 附件的 [GitHub Release](https://github.com/jlcodes99/cockpit-tools/releases) 下载 `cockpit-cli_<版本>_linux_<架构>.tar.gz`。按机器选择 `x86_64` 或 `aarch64`，解压后运行 `./cockpit-cli list codex --json`。发布构建使用 Ubuntu 22.04（x86_64）和 Ubuntu 24.04（aarch64），运行需要系统提供 OpenSSL 3 运行库，无需桌面环境。
 

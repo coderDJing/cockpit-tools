@@ -3,7 +3,6 @@ import { PlatformLaunchPathField } from '../components/PlatformLaunchPathField';
 import { AntigravityDesktopSettingsFields } from '../components/antigravity/AntigravityDesktopSettings';
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { MenuBarLeftClickSetting } from '../components/MenuBarLeftClickSetting';
-import { MacShellCommandInstall } from '../components/MacShellCommandInstall';
 import { invoke } from '@tauri-apps/api/core';
 import { normalizeLanguage } from '../i18n';
 import { AutoSwitchAccountScopeSelector } from '../components/AutoSwitchAccountScopeSelector';
@@ -495,7 +494,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
           >
             <div className="group-title">{t('settings.general.commonTitle', '通用')}</div>
             <div className="settings-group">
-              <MacShellCommandInstall />
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">{t('settings.general.language')}</div>

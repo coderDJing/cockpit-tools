@@ -25,6 +25,7 @@ import {
 } from '../../stores/usePlatformLayoutStore';
 import { getPlatformLabel } from '../../utils/platformMeta';
 import { PlatformGroupSwitcher } from './PlatformGroupSwitcher';
+import { PlatformCommandButton } from './PlatformCommandButton';
 import { useRemoteConfigStore } from '../../stores/useRemoteConfigStore';
 
 export type PlatformOverviewTab =
@@ -302,7 +303,13 @@ export function PlatformOverviewTabsHeader<T extends string = PlatformOverviewTa
           </span>
           <ManualHelpIconButton className="platform-header-help" />
         </div>
-        <div className="page-top-strip-right-placeholder" aria-hidden="true" />
+        {active === 'overview' && platform !== 't3code' ? (
+          <div className="page-top-strip-right">
+            <PlatformCommandButton platform={platform === 'claude' ? 'claude_manager' : platform} label={currentPlatformLabel || config.platformLabel} />
+          </div>
+        ) : (
+          <div className="page-top-strip-right-placeholder" aria-hidden="true" />
+        )}
       </div>
       <div className={`page-tabs-row page-tabs-center page-tabs-row-with-leading${platform === 'codex' ? ' codex-page-navigation' : ''}`}>
         <div className="page-tabs-leading">

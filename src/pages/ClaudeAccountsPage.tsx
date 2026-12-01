@@ -49,6 +49,7 @@ import { ModalErrorMessage, useModalErrorState } from '../components/ModalErrorM
 import { ExportJsonModal } from '../components/ExportJsonModal';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
 import { ManualHelpIconButton } from '../components/ManualHelpIconButton';
+import { PlatformCommandButton } from '../components/platform/PlatformCommandButton';
 import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { SingleSelectDropdown } from '../components/SingleSelectDropdown';
 import { TagEditModal } from '../components/TagEditModal';
@@ -2799,7 +2800,9 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
           </span>
           <ManualHelpIconButton className="platform-header-help" />
         </div>
-        <div className="page-top-strip-right-placeholder" aria-hidden="true" />
+        <div className="page-top-strip-right">
+          <PlatformCommandButton platform="claude_manager" label={claudePlatformLabel} />
+        </div>
       </div>
       <div className="page-tabs-row page-tabs-center page-tabs-row-with-leading">
         <div className="page-tabs-leading">
