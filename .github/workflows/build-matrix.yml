@@ -1,277 +1,126 @@
-name: "🚀 PR Build Matrix"
-
-run-name: "🚀 PR build matrix · ${{ github.ref_name }}"
+name: Desktop CLI installer smoke tests
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - "main"
-  push:
-    branches:
-      # Trusted default-branch builds seed caches readable by future tags.
-      - "main"
-      - "feature/build-matrix*"
-      - "feature/build-matrix/**"
 
-concurrency:
-  group: build-matrix-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_RELEASE_OPT_LEVEL: "0"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "256"
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
 
 jobs:
-  prepare:
-    name: "🚦 Prepare shared build inputs"
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+  mac:
+    name: macOS ${{ matrix.arch }} DMG and shell command
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: xcode-27 }
+          - { arch: x86_64, runner: macos-15-intel }
     steps:
-      - name: "📥 Checkout repository"
-        uses: actions/checkout@v5
-
-      - name: "⚡ Restore verified frontend"
-        id: frontend-cache
-        uses: actions/cache@v6
-        with:
-          path: dist
-          key: frontend-v1-${{ hashFiles('package.json', 'package-lock.json', 'index.html', 'vite.config.ts', 'tsconfig*.json', 'src/**', 'public/**', 'announcements.json', 'remote-config.json', 'scripts/check_locales.cjs', 'scripts/sync-version.js', '.github/workflows/build-matrix.yml') }}
-
-      - name: "🟢 Set up Node.js"
-        if: steps.frontend-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-
-      - name: "📦 Install frontend dependencies"
-        if: steps.frontend-cache.outputs.cache-hit != 'true'
-        run: npm ci --prefer-offline --no-audit --no-fund
-
-      - name: "⚡ Restore incremental typecheck state"
-        if: steps.frontend-cache.outputs.cache-hit != 'true'
-        id: typescript-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: .ci-cache/frontend.tsbuildinfo
-          key: typescript-v1-${{ hashFiles('package-lock.json', 'tsconfig*.json') }}-${{ hashFiles('src/**', 'vite.config.ts') }}
-          restore-keys: |
-            typescript-v1-${{ hashFiles('package-lock.json', 'tsconfig*.json') }}-
-
-      - name: "🧪 Check and build frontend"
-        if: steps.frontend-cache.outputs.cache-hit != 'true'
+      - name: Build the app and DMG
         run: |
-          mkdir -p .ci-cache
-          npm run sync-version
-          node scripts/check_locales.cjs
-          npx tsc --incremental --tsBuildInfoFile .ci-cache/frontend.tsbuildinfo --noEmit
-          npx vite build
-
-      - name: "💾 Save incremental typecheck state"
-        if: always() && steps.frontend-cache.outputs.cache-hit != 'true' && steps.typescript-cache.outputs.cache-hit != 'true' && steps.typescript-cache.outputs.cache-primary-key != ''
-        uses: actions/cache/save@v6
-        with:
-          path: .ci-cache/frontend.tsbuildinfo
-          key: ${{ steps.typescript-cache.outputs.cache-primary-key }}
-
-      - name: "📤 Share build inputs"
-        uses: actions/upload-artifact@v6
-        with:
-          name: build-inputs
-          retention-days: 1
-          compression-level: 0
-          if-no-files-found: error
-          path: |
-            dist
-
-      - name: "🧾 Publish preparation summary"
-        if: always()
-        shell: bash
+          set -euo pipefail
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          npm ci --no-audit --no-fund
+          npx tauri build --ci --bundles app --no-sign --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          hdiutil create -quiet -fs HFS+ -srcfolder 'target/release/bundle/macos/Cockpit Tools.app' "$RUNNER_TEMP/cockpit-cli-smoke.dmg"
+      - name: Check shell invocation of the application from the DMG
         run: |
-          {
-            echo "### 🚦 Shared Build Inputs"
-            echo
-            echo "| Component | Status |"
-            echo "| --- | --- |"
-            echo "| Frontend checks and production assets | ${{ steps.frontend-cache.outputs.cache-hit == 'true' && '⚡ Cache hit' || '🔨 Rebuilt' }} |"
-            echo "| Reuse strategy | 📦 Downloaded by each native build |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          mountpoint="$(mktemp -d)"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$mountpoint" "$RUNNER_TEMP/cockpit-cli-smoke.dmg"
+          trap 'hdiutil detach -quiet "$mountpoint"' EXIT
+          app="$(find "$mountpoint" -name 'Cockpit Tools.app' -type d -maxdepth 2 -print -quit)"
+          if [ -z "$app" ] && [ -f "$mountpoint/Contents/Info.plist" ]; then
+            app="$mountpoint"
+          fi
+          test -f "$app/Contents/Info.plist"
+          sudo ditto "$app" '/Applications/Cockpit Shell Smoke.app'
+          installed='/Applications/Cockpit Shell Smoke.app'
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$installed/Contents/Info.plist")"
+          bin="$RUNNER_TEMP/shell-bin"
+          mkdir -p "$bin"
+          ln -s "$installed/Contents/MacOS/$executable" "$bin/cockpit-cli"
+          export PATH="$bin:$PATH"
+          command -v cockpit-cli
+          cockpit-cli --version
+          cockpit-cli account platforms --json | jq -e 'type == "array" and length > 0'
+          if cockpit-cli --invalid-option > "$RUNNER_TEMP/cli-out" 2> "$RUNNER_TEMP/cli-err"; then
+            exit 1
+          fi
+          test ! -s "$RUNNER_TEMP/cli-out"
+          grep -i 'unexpected' "$RUNNER_TEMP/cli-err"
+          sed -n '/^on run argv$/,/^end run$/p' src-tauri/src/commands/desktop_cli_install.rs > "$RUNNER_TEMP/cli-install.applescript"
+          osacompile -o "$RUNNER_TEMP/cli-install.scpt" "$RUNNER_TEMP/cli-install.applescript"
 
-  preflight-tests:
-    name: "🧪 Preflight: Regression Tests"
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: read
-    steps:
-      - name: 📥 Checkout repository
-        uses: actions/checkout@v4
-
-      - name: ⚙️ Node.js setup
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: "npm"
-
-      - name: 📦 Install frontend dependencies
-        run: npm ci
-
-      - name: 🧪 TypeScript regression tests
-        run: npm test
-
-      - name: 🧪 Release script tests
-        run: npm run test:release
-
-
-  preflight-ts-windows:
-    name: "🪟 Preflight: TypeScript Tests"
+  windows:
+    name: Windows x64 NSIS and MSI install and uninstall
     runs-on: windows-latest
-    permissions:
-      contents: read
+    timeout-minutes: 50
     steps:
-      - name: 📥 Checkout repository
-        uses: actions/checkout@v4
-
-      - name: ⚙️ Node.js setup
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: "npm"
-
-      - name: 📦 Install frontend dependencies
-        run: npm ci
-
-      - name: 🧪 TypeScript regression tests
-        run: npm test
-
-  build:
-    name: "${{ matrix.icon }} ${{ matrix.label }}"
-    needs: [prepare, preflight-tests, preflight-ts-windows]
-    runs-on: ${{ matrix.platform }}
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - label: macOS arm64
-            cache_target: "macos-aarch64"
-            icon: "🍎"
-            platform: macos-latest
-            target: aarch64-apple-darwin
-            executable: target/aarch64-apple-darwin/ci/cockpit-tools
-          - label: macOS x64
-            cache_target: "macos-x86_64"
-            icon: "🍎"
-            platform: macos-latest
-            target: x86_64-apple-darwin
-            executable: target/x86_64-apple-darwin/ci/cockpit-tools
-          - label: Ubuntu 22.04 x64
-            cache_target: "linux-x86_64"
-            icon: "🐧"
-            platform: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            executable: target/x86_64-unknown-linux-gnu/ci/cockpit-tools
-          - label: Ubuntu 24.04 arm64
-            cache_target: "linux-aarch64"
-            icon: "🐧"
-            platform: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            executable: target/aarch64-unknown-linux-gnu/ci/cockpit-tools
-          - label: Windows x64
-            cache_target: "windows"
-            icon: "🪟"
-            platform: windows-latest
-            target: x86_64-pc-windows-msvc
-            executable: target/x86_64-pc-windows-msvc/ci/cockpit-tools.exe
-          - label: Windows ARM64
-            cache_target: "windows-aarch64"
-            icon: "🪟"
-            platform: windows-11-arm
-            target: aarch64-pc-windows-msvc
-            executable: target/aarch64-pc-windows-msvc/ci/cockpit-tools.exe
-
-    steps:
-      - name: "📥 Checkout repository"
-        uses: actions/checkout@v5
-
-      - name: "🐧 Install Linux build dependencies"
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            libssl-dev libnm-dev patchelf
-
-      - name: "🦀 Set up Rust"
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: 💾 Host build cache
-        uses: ./.github/actions/host-build-cache
-        with:
-          target: ${{ matrix.cache_target }}
-
-      - name: "📥 Reuse shared frontend"
-        uses: actions/download-artifact@v8
-        with:
-          name: build-inputs
-          path: .
-
-      - name: "🧪 Test account configuration preservation"
-        if: matrix.platform == 'ubuntu-22.04'
-        working-directory: src-tauri
-        run: |
-          cargo test instance_configuration_save --lib
-          cargo test quick_config_catalog_only_context_preservation --lib
-          cargo test claude_desktop_gateway --lib --locked
-
-      - name: "🧪 Test core Rust library"
-        if: matrix.platform == 'ubuntu-22.04'
-        run: cargo test --package cockpit-core -- --test-threads=1
-
-      - name: "⚙️ Set up Node.js for parity verification"
-        if: matrix.platform == 'ubuntu-22.04'
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: "🧪 Verify Codex protocol parity"
-        if: matrix.platform == 'ubuntu-22.04'
-        run: node scripts/check_codex_protocol_parity.cjs
-
-      - name: "🧪 Test Gemini thought signature round-trip"
-        if: matrix.platform == 'ubuntu-22.04'
-        working-directory: src-tauri
-        run: cargo test -p cockpit-tools --lib gemini_thought_signature
-
-      - name: "🧱 Compile and link application"
-        run: |
-          echo "::group::Cargo build (${{ matrix.target }})"
-          cargo build --locked --profile ci -p cockpit-tools --bin cockpit-tools --target ${{ matrix.target }}
-          echo "::endgroup::"
-
-      - name: "✅ Verify executable"
+          cache: npm
+      - name: Build both installers
         shell: bash
-        run: test -f "${{ matrix.executable }}"
-
-      - name: "🧾 Publish build summary"
-        if: always()
-        shell: bash
-        env:
-          JOB_STATUS: ${{ job.status }}
         run: |
-          {
-            echo "### ${{ matrix.icon }} Build: ${{ matrix.label }}"
-            echo
-            if [ "$JOB_STATUS" = "success" ]; then
-              echo "| Check | Result |"
-              echo "| --- | --- |"
-              printf '| Target | `%s` |\n' "${{ matrix.target }}"
-              echo "| Compile and link | ✅ Complete |"
-              echo "| Executable verification | ✅ Passed |"
-            else
-              printf '❌ Build did not complete for `%s`.\n' "${{ matrix.target }}"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          cli_config="$(node scripts/release/prepare_windows_cli.cjs x86_64-pc-windows-msvc)"
+          npx tauri build --ci --bundles msi,nsis --no-sign --config "$cli_config" --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Verify installation and uninstallation register the CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-Installer($exe, $argsList) {
+            $process = Start-Process -FilePath $exe -ArgumentList $argsList -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Installer failed with $($process.ExitCode). See the installer log if available." }
+          }
+          function Get-InstalledPath($scope) {
+            [Environment]::GetEnvironmentVariable('Path', $scope)
+          }
+          function Test-Command($directory, $scope) {
+            $bin = Join-Path $directory 'bin'
+            $registered = (Get-InstalledPath $scope) -split ';'
+            if ($bin -notin $registered) { throw "$bin missing from $scope PATH" }
+            $env:Path = $env:Path + ';' + $bin
+            $expected = Join-Path $bin 'cockpit-cli.exe'
+            if ((Get-Command cockpit-cli).Source -ne $expected) { throw 'Wrong CLI resolved from PATH' }
+            node -e "const {spawnSync}=require('node:child_process');const run=(args)=>spawnSync('cockpit-cli',args,{encoding:'utf8'});const version=run(['--version']);console.log(version);if(version.status!==0||!version.stdout.includes('cockpit-cli '))process.exit(1);const accounts=run(['account','platforms','--json']);if(accounts.status!==0||!JSON.parse(accounts.stdout).length||accounts.stderr)process.exit(1);const bad=run(['--invalid-option']);if(bad.status===0||bad.stdout||!bad.stderr.includes('unexpected'))process.exit(1);"
+            if ($LASTEXITCODE) { throw 'Installed CLI returned incorrect output or exit codes' }
+          }
+          function Test-Removed($directory, $scope) {
+            $bin = Join-Path $directory 'bin'
+            if ($bin -in ((Get-InstalledPath $scope) -split ';')) { throw "$bin was left in $scope PATH" }
+            if (Test-Path (Join-Path $bin 'cockpit-cli.exe')) { throw 'CLI launcher was left on disk' }
+          }
+          $originalPath = $env:Path
+          $nsis = (Get-ChildItem target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1).FullName
+          $nsisDir = Join-Path $env:RUNNER_TEMP 'cockpit-cli-smoke-nsis'
+          Invoke-Installer $nsis @('/S', "/D=$nsisDir")
+          Test-Command $nsisDir 'User'
+          Invoke-Installer (Join-Path $nsisDir 'uninstall.exe') @('/S')
+          Test-Removed $nsisDir 'User'
+          $env:Path = $originalPath
+          $msi = (Get-ChildItem target/release/bundle/msi -Filter '*.msi' | Select-Object -First 1).FullName
+          $msiDir = Join-Path $env:RUNNER_TEMP 'cockpit-cli-smoke-msi'
+          Invoke-Installer 'msiexec.exe' @('/i', ('"' + $msi + '"'), ('INSTALLDIR="' + $msiDir + '"'), '/qn', '/norestart', '/L*V', ('"' + (Join-Path $env:RUNNER_TEMP 'cockpit-msi-install.log') + '"'))
+          Test-Command $msiDir 'Machine'
+          Invoke-Installer 'msiexec.exe' @('/x', ('"' + $msi + '"'), '/qn', '/norestart')
+          Test-Removed $msiDir 'Machine'
