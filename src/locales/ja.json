@@ -1297,6 +1297,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "ターミナルコマンド",
+      "install": "cockpit-cli をインストール",
+      "description": "新しいターミナルで cockpit-cli を使用できます。macOS が管理者パスワードを求める場合があります。",
+      "installed": "インストールしました。新しいターミナルで cockpit-cli を実行できます。",
+      "conflict": "cockpit-cli という名前のコマンドがすでにあります。インストールする前に移動または削除してください。",
+      "unavailable": "Cockpit Tools を「アプリケーション」に移動してからコマンドをインストールしてください。"
+    },
     "instanceCleanup": {
       "title": "インスタンスの残存データ削除",
       "description": "管理対象のインスタンスフォルダーを手動でスキャンし、インスタンス設定や実行中のプロセスから参照されていないデータを削除します。自動では削除されません。",

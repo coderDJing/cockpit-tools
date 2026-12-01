@@ -1344,6 +1344,14 @@
     }
   },
   "settings": {
+    "desktopCli": {
+      "title": "Perintah terminal",
+      "install": "Pasang cockpit-cli",
+      "description": "Gunakan cockpit-cli dari terminal baru. macOS mungkin meminta kata sandi administrator.",
+      "installed": "Sudah terpasang. Buka terminal baru untuk menggunakan cockpit-cli.",
+      "conflict": "Perintah bernama cockpit-cli sudah ada. Pindahkan atau hapus sebelum memasang perintah ini.",
+      "unavailable": "Pindahkan Cockpit Tools ke folder Aplikasi untuk memasang perintah."
+    },
     "instanceCleanup": {
       "title": "Pembersihan instans",
       "description": "Pindai folder instans terkelola secara manual dan hapus data yang tidak dirujuk oleh konfigurasi instans atau proses yang sedang berjalan. Tidak ada penghapusan otomatis.",

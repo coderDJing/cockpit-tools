@@ -31,6 +31,7 @@ import { FileText, FolderOpen, RefreshCw, X } from 'lucide-react';
 import { SideNav } from './components/layout/SideNav';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
+import { MacShellCommandInstall } from './components/MacShellCommandInstall';
 import { WindowsOperationDialog } from './components/WindowsOperationDialog';
 import { CodexSwitchProgressModal } from './components/CodexSwitchProgressModal';
 import { CodexCliDaemonNotice } from './components/CodexCliDaemonNotice';
@@ -3539,6 +3540,7 @@ function MainApp() {
         </Suspense>
       )}
       <GlobalModal />
+      <MacShellCommandInstall firstLaunch />
       <CodexSwitchProgressModal />
       <CodexCliDaemonNotice />
       <CodexWakeupConfirmation />
