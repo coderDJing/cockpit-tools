@@ -67,14 +67,34 @@ function runFinal(command, args, options = {}) {
   process.exit(typeof result.status === 'number' ? result.status : 1);
 }
 
-function runTauriDirect() {
+function runTauriDirect(tauriArgs) {
   run('npm.cmd', ['run', 'sync-version'], { shell: process.platform === 'win32' });
-  runFinal('npx.cmd', ['tauri', ...process.argv.slice(2)], { shell: process.platform === 'win32' });
+  runFinal('npx.cmd', ['tauri', ...tauriArgs], { shell: process.platform === 'win32' });
 }
 
 if (process.platform !== 'win32') {
   run('npm', ['run', 'sync-version']);
   runFinal('npx', ['tauri', ...process.argv.slice(2)]);
+}
+
+const tauriArgs = process.argv.slice(2);
+const runnerArgsIndex = tauriArgs.indexOf('--');
+const tauriOptionsEnd = runnerArgsIndex < 0 ? tauriArgs.length : runnerArgsIndex;
+const tauriOptions = tauriArgs.slice(0, tauriOptionsEnd);
+if (['build', 'bundle'].includes(tauriOptions[0]) && !tauriOptions.includes('--no-bundle')) {
+  const { windowsCliConfigPath } = require('./release/prepare_windows_cli.cjs');
+  const targetIndex = tauriOptions.indexOf('--target');
+  let target = targetIndex >= 0 ? tauriOptions[targetIndex + 1]
+    : tauriOptions.find((arg) => arg.startsWith('--target='))?.slice('--target='.length);
+  if (!target) {
+    const host = spawnSync('rustc', ['-vV'], withToolchainPaths({ encoding: 'utf8' }));
+    if (host.error) throw host.error;
+    if (host.status !== 0) throw new Error('Could not determine the Rust target');
+    target = host.stdout.match(/^host:\s+(\S+)\s*$/mu)?.[1];
+  }
+  const config = windowsCliConfigPath(target);
+  run(process.execPath, ['scripts/release/prepare_windows_cli.cjs', target]);
+  tauriArgs.splice(tauriOptionsEnd, 0, '--config', config);
 }
 
 const vcvarsCandidates = [
@@ -87,16 +107,15 @@ const vcvars64Path = vcvarsCandidates.find((candidate) => fs.existsSync(candidat
 
 if (!vcvars64Path) {
   console.warn('vcvars64.bat not found, falling back to the existing shell environment.');
-  runTauriDirect();
+  runTauriDirect(tauriArgs);
 }
 
 const tempScriptPath = path.join(os.tmpdir(), `cockpit-tools-tauri-${process.pid}.cmd`);
 const tauriCliPath = path.join(repoRoot, 'node_modules', '.bin', 'tauri.cmd');
-const tauriArgs = process.argv.slice(2);
 
 if (!fs.existsSync(tauriCliPath)) {
   console.warn('Local tauri CLI not found, falling back to the existing shell environment.');
-  runTauriDirect();
+  runTauriDirect(tauriArgs);
 }
 
 const quotedArgs = tauriArgs.map((arg) => {
